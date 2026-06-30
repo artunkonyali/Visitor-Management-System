@@ -43,6 +43,6 @@ Navigate to the frontend directory on a separate window:
 ```bash
 npm install   
 npm run dev
-``` <-- And make sure these are here too!
+```
 
 The frontend will be available at http://localhost:5173
