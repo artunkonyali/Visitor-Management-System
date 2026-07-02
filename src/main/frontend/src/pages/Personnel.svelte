@@ -1,10 +1,27 @@
 <script>
-  // dummy data
-  let personnelList = [
-    { id: 1, fullName: 'Ahmet Demir', department: 'Yazılım', title: 'Uzman' },
-    { id: 2, fullName: 'Mehmet Can', department: 'İK', title: 'Direktör' },
-    { id: 3, fullName: 'Selin Ak', department: 'Pazarlama', title: 'Uzman' }
-  ];
+  import { onMount } from 'svelte';
+
+
+  let personnelList = [];
+  let isLoading = true;
+  let errorMessage = "";
+
+  onMount(async ()=> {
+    try {
+      const res =await fetch('/api/personnel');
+      if(res.ok){
+        personnelList = await res.json();
+      }else{
+        errorMessage = "Veriler Alındamadı.";
+      }
+    }catch (error){
+      errorMessage = "Sunucuya bağlantı hatası";
+      console.error("Fetch error: ",error);
+    } finally{
+      isLoading = false;
+    }
+  })
+
 
   let searchQuery = '';
   let showAddForm = false;
@@ -13,33 +30,60 @@
   let newName = '';
   let newDept = '';
   let newTitle = '';
+  let newEmail = '';
 
   // SVELTE REACTIVITY: This line automatically re-filters the list whenever the user types in the search bar!
   $: filteredPersonnel = personnelList.filter(p =>
-    p.fullName.toLowerCase().includes(searchQuery.toLowerCase())
+          (p.fullName || '').toLowerCase().includes((searchQuery || '').toLowerCase())
   );
 
-  function addPersonnel() {
-    if (newName && newDept && newTitle) {
-      // Reassigning the array triggers Svelte's reactivity to update the UI instantly
-      personnelList = [...personnelList, {
-        id: Date.now(),
+  async function addPersonnel() {
+    errorMessage = '';
+    if (newName && newDept && newTitle && newEmail) {
+      const newPerson = {
         fullName: newName,
         department: newDept,
-        title: newTitle
-      }];
+        title: newTitle,
+        email: newEmail
+      };
 
-      // Reset form
-      newName = '';
-      newDept = '';
-      newTitle = '';
-      showAddForm = false;
+      const res = await fetch('/api/personnel', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(newPerson)
+      });
+
+      if (res.ok) {
+        const savedPerson = await res.json(); // Backend should return the item with its new DB ID
+        personnelList = [...personnelList, savedPerson];
+
+        newName = '';
+        newDept = '';
+        newTitle = '';
+        newEmail = '';
+        showAddForm = false;
+      } else {
+        const errorText = await res.text();
+        console.error("Backend Error:", res.status, errorText);
+        errorMessage = `Personel Ekleme Hatası (${res.status}): ${errorText}`;
+      }
     }
   }
 
-  function deletePersonnel(id) {
-    // filtering out deleted id ui trigger
-    personnelList = personnelList.filter(p => p.id !== id);
+  async function deletePersonnel(id) {
+    errorMessage = '';
+    const res = await fetch(`/api/personnel/${id}`, {
+      method: 'DELETE'
+    });
+
+    if (res.ok) {
+      //remove from screen
+      personnelList = personnelList.filter(p => p.id !== id);
+    } else {
+      const errorText = await res.text();
+      console.error("Backend Error:", res.status, errorText);
+      errorMessage = `Personel Silme Hatası (${res.status}): ${errorText}`;
+    }
   }
 </script>
 
@@ -57,6 +101,12 @@
       </button>
     </div>
 
+    {#if errorMessage}
+      <div class="bg-red-50 border-l-4 border-red-500 p-4 mb-6 rounded-r shadow-sm">
+        <p class="text-red-700 font-medium">{errorMessage}</p>
+      </div>
+    {/if}
+
     <!-- YENİ PERSONEL FORMU (Toggles visibility) -->
     {#if showAddForm}
       <div class="bg-slate-50 p-4 rounded mb-6 border border-slate-200">
@@ -72,6 +122,10 @@
           <div class="flex-1">
             <label class="block text-sm font-medium text-slate-700 mb-1">Ünvan</label>
             <input type="text" bind:value={newTitle} class="w-full border border-slate-300 rounded px-3 py-2" required />
+          </div>
+          <div class="flex-1">
+            <label class="block text-sm font-medium text-slate-700 mb-1">Email</label>
+            <input type="email" bind:value={newEmail} class="w-full border border-slate-300 rounded px-3 py-2" required />
           </div>
           <button type="submit" class="bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-6 rounded h-10">
             KAYDET
@@ -98,6 +152,7 @@
             <th class="p-3 border-b">İsim Soyisim</th>
             <th class="p-3 border-b">Departman</th>
             <th class="p-3 border-b">Ünvan</th>
+            <th class="p-3 border-b">Email</th>
             <th class="p-3 border-b w-24 text-center">İşlem</th>
           </tr>
         </thead>
@@ -107,6 +162,7 @@
               <td class="p-3">{person.fullName}</td>
               <td class="p-3">{person.department}</td>
               <td class="p-3">{person.title}</td>
+              <td>{person.email}</td>
               <td class="p-3 text-center">
                 <button
                   on:click={() => deletePersonnel(person.id)}
