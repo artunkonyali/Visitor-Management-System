@@ -15,11 +15,17 @@ import java.util.List;
 @Consumes(MediaType.APPLICATION_JSON)
 public class VisitorResource {
 
-    // GET: Fetch all visitors currently inside the building (Live Tracking)
+    // GET: dashboard endpoint
     @GET
     @Path("/active")
     public List<Visitor> getActiveVisitors() {
-        return Visitor.list("isInside", true);
+        return Visitor.find("isInside = true ORDER BY entryTime DESC").list();
+    }
+
+    // GET: report endpoint
+    @GET
+    public List<Visitor> getAllVisitors() {
+        return Visitor.find("ORDER BY entryTime DESC").list();
     }
 
     // POST: Check-in a new visitor
@@ -53,17 +59,14 @@ public class VisitorResource {
         if (visitor == null) {
             return Response.status(Response.Status.NOT_FOUND).build();
         }
+        if (!visitor.isInside) {
+            return Response.status(Response.Status.BAD_REQUEST)
+                    .entity("Bu ziyaretçi zaten çıkış yapmış.")
+                    .build();
+        }
 
         visitor.exitTime = LocalDateTime.now();
         visitor.isInside = false;
-
-        // Simulating a background file/audit logging delay without clogging the OS threads
-        try {
-            Thread.sleep(50);
-            System.out.println("Ziyaretçi çıkış günlüğü kaydedildi: " + visitor.fullName);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-        }
 
         return Response.ok(visitor).build();
     }

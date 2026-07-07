@@ -1,6 +1,6 @@
 <script>
   import { onMount } from 'svelte';
-
+  import { slide } from 'svelte/transition';
 
   let personnelList = [];
   let isLoading = true;
@@ -109,7 +109,7 @@
 
     <!-- YENİ PERSONEL FORMU (Toggles visibility) -->
     {#if showAddForm}
-      <div class="bg-slate-50 p-4 rounded mb-6 border border-slate-200">
+      <div transition:slide|local class="bg-slate-50 p-4 rounded mb-6 border border-slate-200">
         <form on:submit|preventDefault={addPersonnel} class="flex gap-4 items-end">
           <div class="flex-1">
             <label class="block text-sm font-medium text-slate-700 mb-1">İsim Soyisim</label>
@@ -158,7 +158,7 @@
         </thead>
         <tbody>
           {#each filteredPersonnel as person (person.id)}
-            <tr class="text-sm border-b hover:bg-slate-50">
+            <tr class="text-sm border-b hover:bg-slate-50" transition:slide|local >
               <td class="p-3">{person.fullName}</td>
               <td class="p-3">{person.department}</td>
               <td class="p-3">{person.title}</td>
