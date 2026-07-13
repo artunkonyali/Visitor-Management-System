@@ -8,13 +8,15 @@ import jakarta.persistence.Table;
 public class User extends PanacheEntity {
 
     public String username;
+    public String fullName;
     public String password;
     public String role; // e.g., "ADMIN" or "RECEPT"
 
     public String toString()
     {
         return "Personnel" + "\n" +
-                "Name: " + username + "\n" +
+                "Name" + fullName + "\n" +
+                "User Name: " + username + "\n" +
                 "Role: " + role + "\n" ;
 
     }

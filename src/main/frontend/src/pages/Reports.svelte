@@ -1,55 +1,144 @@
 <script>
   import { onMount } from 'svelte';
-  import Chart from 'chart.js/auto';
+  import Chart from 'chart.js/auto'; // Required import
 
-  // Svelte canvas bindings
+  let allVisitors = [];
+  let isLoading = true;
+  let errorMessage = '';
+  let searchQuery = '';
+
+
   let barCanvas;
   let lineCanvas;
+  //init
+  let barChartInstance = null;
+  let lineChartInstance = null;
 
-  onMount(() => {
-    // EN ÇOK ZİYARET EDİLENLER (Bar Chart)
-    new Chart(barCanvas, {
-      type: 'bar',
-      data: {
-        labels: ['Ahmet Demir', 'Mehmet Can', 'Selin Ak', 'Elif Yılmaz'],
-        datasets: [{
-          label: 'Ziyaretçi Sayısı',
-          data: [45, 32, 28, 15],
-          backgroundColor: 'rgba(37, 99, 235, 0.8)', // Tailwind blue-600
-          borderRadius: 4
-        }]
-      },
-      options: {
-        responsive: true,
-        plugins: {
-          legend: { display: false }
+  onMount(async () => {
+    try {
+      const res = await fetch('/api/visitors');
+
+      if (res.ok) {
+        allVisitors = await res.json();
+        renderCharts();
+      } else {
+        errorMessage = 'Veriler yüklenirken hata oluştu.';
+      }
+    } catch (error) {
+      errorMessage = 'Sunucuya ulaşılamadı.';
+    } finally {
+      isLoading = false;
+    }
+  });
+
+  $: totalVisitors = allVisitors.length;
+  $: currentlyInside = allVisitors.filter(v => v.isInside).length;
+  $: averageStay = (() => {
+    // Only calculate for visitors who have actually left
+    const completedVisits = allVisitors.filter(v => !v.isInside && v.entryTime && v.exitTime);
+    if (completedVisits.length === 0) return 0;
+
+    let totalMinutes = 0;
+    completedVisits.forEach(v => {
+      const entry = new Date(v.entryTime).getTime();
+      const exit = new Date(v.exitTime).getTime();
+      totalMinutes += (exit - entry) / 60000; // Convert milliseconds to minutes
+    });
+
+    return Math.round(totalMinutes / completedVisits.length);
+  })();
+
+  $: filteredVisitors = allVisitors.filter(v => {
+    const search = searchQuery.toLowerCase();
+    const visitorName = (v.fullName || '').toLowerCase();
+    const hostName = (v.host?.fullName || '').toLowerCase();
+    return visitorName.includes(search) || hostName.includes(search);
+  });
+
+  function renderCharts() {
+    if (!barCanvas || !lineCanvas) return; // Safety check
+
+    // Destroy old charts
+    if (barChartInstance) barChartInstance.destroy();
+    if (lineChartInstance) lineChartInstance.destroy();
+
+    const hostCounts = {};
+    allVisitors.forEach(v => {
+      const hostName = v.host?.fullName || 'Bilinmeyen Personel';
+      hostCounts[hostName] = (hostCounts[hostName] || 0) + 1;
+    });
+
+    //Sort into array
+    const sortedHosts = Object.entries(hostCounts).sort((a, b) => b[1] - a[1]);
+
+    const top5Hosts = sortedHosts.slice(0, 5);
+    const hostLabels = top5Hosts.map(item => item[0]);
+    const hostData = top5Hosts.map(item => item[1]);
+
+    const dayCounts = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+
+    allVisitors.forEach(v => {
+      if (v.entryTime) {
+        const date = new Date(v.entryTime);
+        const dayOfWeek = date.getDay();
+        // Only count Monday(1) through Friday(5)
+        if (dayOfWeek >= 1 && dayOfWeek <= 5) {
+          dayCounts[dayOfWeek]++;
         }
       }
     });
 
-    // HAFTALIK TRAFİK (Line Chart)
-    new Chart(lineCanvas, {
+    const weeklyData = [
+      dayCounts[1], // Monday
+      dayCounts[2], // Tuesday
+      dayCounts[3], // Wednesday
+      dayCounts[4], // Thursday
+      dayCounts[5]  // Friday
+    ];
+
+
+    barChartInstance = new Chart(barCanvas, {
+      type: 'bar',
+      data: {
+        labels: hostLabels.length > 0 ? hostLabels : ['Veri Yok'], // Fallback if DB is empty
+        datasets: [{
+          label: 'Toplam Ziyaretçi',
+          data: hostData.length > 0 ? hostData : [0],
+          backgroundColor: 'rgba(37, 99, 235, 0.8)',
+          borderRadius: 4
+        }]
+      },
+      options: { responsive: true, plugins: { legend: { display: false } } }
+    });
+
+    lineChartInstance = new Chart(lineCanvas, {
       type: 'line',
       data: {
         labels: ['Pzt', 'Sal', 'Çar', 'Per', 'Cum'],
         datasets: [{
           label: 'Günlük Ziyaretçi',
-          data: [12, 19, 15, 25, 22],
-          borderColor: 'rgba(239, 68, 68, 1)', // Tailwind red-500
+          data: weeklyData,
+          borderColor: 'rgba(239, 68, 68, 1)',
           backgroundColor: 'rgba(239, 68, 68, 0.1)',
-          borderWidth: 2,
-          fill: true,
-          tension: 0.3
+          borderWidth: 2, fill: true, tension: 0.3
         }]
       },
       options: {
         responsive: true,
-        plugins: {
-          legend: { display: false }
-        }
+        plugins: { legend: { display: false } },
+        scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } // Force whole numbers
       }
     });
-  });
+  }
+
+  // Helper for the HTML Table
+  function formatDateTime(timeString) {
+    if (!timeString) return '-';
+    return new Date(timeString).toLocaleString('tr-TR', {
+      day: '2-digit', month: '2-digit', year: 'numeric',
+      hour: '2-digit', minute: '2-digit'
+    });
+  }
 </script>
 
 <div class="p-8">
@@ -60,15 +149,15 @@
     <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
       <div class="bg-blue-50 border border-blue-100 p-6 rounded-lg text-center">
         <div class="text-slate-500 text-sm font-semibold mb-1">Toplam Ziyaretçi</div>
-        <div class="text-3xl font-bold text-blue-600">120</div>
+        <div class="text-3xl font-bold text-blue-600">{totalVisitors}</div>
       </div>
       <div class="bg-green-50 border border-green-100 p-6 rounded-lg text-center">
         <div class="text-slate-500 text-sm font-semibold mb-1">Şu An İçeride</div>
-        <div class="text-3xl font-bold text-green-600">5</div>
+        <div class="text-3xl font-bold text-green-600">{currentlyInside}</div>
       </div>
       <div class="bg-purple-50 border border-purple-100 p-6 rounded-lg text-center">
         <div class="text-slate-500 text-sm font-semibold mb-1">Ortalama Kalış Süresi</div>
-        <div class="text-3xl font-bold text-purple-600">40dk</div>
+        <div class="text-3xl font-bold text-purple-600">{averageStay}dk</div>
       </div>
     </div>
 

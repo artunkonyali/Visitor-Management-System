@@ -1,5 +1,6 @@
 <script>
-  import { authStore, navigate } from "../store.js"; // Make sure this path points correctly to your store.js
+  import { navigate } from "../store.js";
+  import { loginUser } from "../lib/auth.js";
 
   let username = "";
   let password = "";
@@ -24,13 +25,11 @@
 
       if (response.ok) {
         // parse db.User
-        const user = await response.json();
+        const data = await response.json();
 
-        // update svelte store
-        authStore.set({
-          isAuthenticated: true,
-          user: user
-        });
+        // updated login for jwt
+        loginUser(data.token, data.role, data.username);
+
 
         // app.svelte router to dashboard
         navigate("/");

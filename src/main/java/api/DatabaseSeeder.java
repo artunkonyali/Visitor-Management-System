@@ -21,18 +21,44 @@ public class DatabaseSeeder {
 
         System.out.println("Veritabanı boş, örnek veriler yükleniyor...");
 
-        // user block
+        // user block passwords = 1234
+        //test users
         User admin = new User();
+        admin.fullName = "Sistem Admini";
         admin.username = "admin";
         admin.password = "1234";
         admin.role = "ADMIN";
         admin.persist();
 
         User recept = new User();
+        recept.fullName = "Ana Resepsiyon";
         recept.username = "recept";
         recept.password = "1234";
         recept.role = "RECEPT";
         recept.persist();
+        //provided users
+
+        User mert = new User();
+        mert.fullName = "Mert Demir";
+        mert.username = "mdemir";
+        mert.password = "1234";
+        mert.role = "ADMIN";
+        mert.persist();
+
+        User canan = new User();
+        canan.fullName = "Canan Ak";
+        canan.username = "cak_recep";
+        canan.password = "1234";
+        canan.role = "RECEPT";
+        canan.persist();
+
+        User elif = new User();
+        elif.fullName = "Elif Yılmaz";
+        elif.username = "eyilmaz";
+        elif.password = "1234";
+        elif.role = "RECEPT";
+        elif.persist();
+
 
         // personnel block
         Personnel ahmet = new Personnel();

@@ -1,9 +1,12 @@
 package api;
 
 import db.User;
+import io.smallrye.jwt.build.Jwt;
 import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
+import java.util.Arrays;
+import java.util.HashSet;
 
 @Path("/api/auth")
 @Produces(MediaType.APPLICATION_JSON)
@@ -12,7 +15,6 @@ public class AuthResource {
     @POST
     @Path("/login")
     public Response login(LoginRequest request) {
-        // Look up the user in the database
         User user = User.find("username = ?1 and password = ?2",
                 request.username(), request.password()).firstResult();
 
@@ -21,6 +23,11 @@ public class AuthResource {
                     .entity("Geçersiz kullanıcı adı veya şifre").build();
         }
 
-        return Response.ok(user).build();
+        String token = Jwt.issuer("cybersoft-vms")
+                .upn(user.username)
+                .groups(new HashSet<>(Arrays.asList(user.role))) // Must be exactly "ADMIN" or "RECEPT"
+                .sign();
+
+        return Response.ok(new LoginResponse(token, user.role, user.username)).build();
     }
 }
