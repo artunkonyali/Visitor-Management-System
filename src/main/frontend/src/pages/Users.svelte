@@ -77,8 +77,18 @@
         }
     }
 
-    async function deleteUser(id) {
+    async function deleteUser(id, targetUsername) {
+        errorMessage = '';
+
         if (!confirm('Bu kullanıcıyı silmek istediğinize emin misiniz?')) return;
+
+        const myUsername = get(auth).username;
+
+        // 1. Kendi Kendini Silme Koruması (Büyük/Küçük Harf Korumalı)
+        if (myUsername && targetUsername && myUsername.toLowerCase() === targetUsername.toLowerCase()) {
+            errorMessage = `'${myUsername}' hesabı ile giriş yaptınız. Kendi aktif hesabınızı silemezsiniz!`;
+            return; // İşlemi anında durdur!
+        }
 
         const token = get(auth).token;
         try {
@@ -193,7 +203,7 @@
                   </span>
                             </td>
                             <td class="p-3 text-center">
-                                <button on:click={() => deleteUser(user.id)} class="text-red-600 hover:text-red-800 hover:bg-red-50 px-2 py-1 rounded text-xs font-bold transition-colors">
+                                <button on:click={() => deleteUser(user.id, user.username)} class="text-red-600 hover:text-red-800 hover:bg-red-50 px-2 py-1 rounded text-xs font-bold transition-colors">
                                     [Sil]
                                 </button>
                             </td>

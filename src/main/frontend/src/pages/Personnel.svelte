@@ -1,6 +1,8 @@
 <script>
   import { onMount } from 'svelte';
   import { slide } from 'svelte/transition';
+  import { get } from 'svelte/store';
+  import { auth } from '../lib/auth.js';
 
   let personnelList = [];
   let isLoading = true;
@@ -8,7 +10,12 @@
 
   onMount(async ()=> {
     try {
-      const res =await fetch('/api/personnel');
+      const token = get(auth).token;
+      const res =await fetch('/api/personnel', {
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
       if(res.ok){
         personnelList = await res.json();
       }else{
@@ -47,9 +54,11 @@
         email: newEmail
       };
 
+      const token = get(auth).token;
       const res = await fetch('/api/personnel', {
         method: 'POST',
-        headers: {'Content-Type': 'application/json'},
+        headers: {'Content-Type': 'application/json',
+          "Authorization": `Bearer ${token}`},
         body: JSON.stringify(newPerson)
       });
 
@@ -72,8 +81,12 @@
 
   async function deletePersonnel(id) {
     errorMessage = '';
+    const token = get(auth).token;
     const res = await fetch(`/api/personnel/${id}`, {
-      method: 'DELETE'
+      method: 'DELETE',
+      headers: {
+        'Authorization': `Bearer ${token}`
+      }
     });
 
     if (res.ok) {

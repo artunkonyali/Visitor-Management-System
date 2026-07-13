@@ -1,6 +1,8 @@
 <script>
   import { onMount } from 'svelte';
   import Chart from 'chart.js/auto'; // Required import
+  import { get } from 'svelte/store';
+  import { auth } from '../lib/auth.js';
 
   let allVisitors = [];
   let isLoading = true;
@@ -16,8 +18,12 @@
 
   onMount(async () => {
     try {
-      const res = await fetch('/api/visitors');
-
+      const token = get(auth).token;
+      const res = await fetch('/api/visitors', {
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
       if (res.ok) {
         allVisitors = await res.json();
         renderCharts();

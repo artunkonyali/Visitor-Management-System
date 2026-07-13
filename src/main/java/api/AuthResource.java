@@ -7,6 +7,7 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import java.util.Arrays;
 import java.util.HashSet;
+import java.time.Duration;
 
 @Path("/api/auth")
 @Produces(MediaType.APPLICATION_JSON)
@@ -25,7 +26,8 @@ public class AuthResource {
 
         String token = Jwt.issuer("cybersoft-vms")
                 .upn(user.username)
-                .groups(new HashSet<>(Arrays.asList(user.role))) // Must be exactly "ADMIN" or "RECEPT"
+                .groups(new HashSet<>(Arrays.asList(user.role)))
+                .expiresIn(Duration.ofHours(5))
                 .sign();
 
         return Response.ok(new LoginResponse(token, user.role, user.username)).build();

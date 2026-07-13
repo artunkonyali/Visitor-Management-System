@@ -1,6 +1,8 @@
 <script>
   import { onMount, onDestroy } from 'svelte';
   import { slide } from 'svelte/transition';
+  import { get } from 'svelte/store';
+  import { auth } from '../lib/auth.js';
 
   // --- 1. STATE VARIABLES ---
   let visitorList = [];
@@ -25,9 +27,18 @@
 
     // Fetch active visitors and personnel list simultaneously
     try {
+      const token = get(auth).token;
       const [visitorRes, personnelRes] = await Promise.all([
-        fetch('/api/visitors/active'),
-        fetch('/api/personnel')
+        fetch('/api/visitors/active', {
+          headers: {
+            'Authorization': `Bearer ${token}`
+          }
+        }),
+        fetch('/api/personnel', {
+          headers: {
+            'Authorization': `Bearer ${token}`
+          }
+        })
       ]);
 
       if (visitorRes.ok && personnelRes.ok) {
@@ -82,9 +93,11 @@
       const payload = { fullName: newFullName, hostId: selectedHostId };
 
       try {
+        const token = get(auth).token;
         const res = await fetch('/api/visitors', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json',
+            "Authorization": `Bearer ${token}`},
           body: JSON.stringify(payload)
         });
 
@@ -110,8 +123,11 @@
     errorMessage = ''; // Clear previous errors
 
     try {
+      const token = get(auth).token;
       const res = await fetch(`/api/visitors/${id}/checkout`, {
-        method: 'PUT'
+        method: 'PUT',
+        headers: {
+          'Authorization': `Bearer ${token}`}
       });
 
       if (res.ok) {

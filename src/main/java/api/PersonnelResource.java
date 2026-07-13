@@ -1,6 +1,7 @@
     package api;
 
     import db.Personnel;
+    import jakarta.annotation.security.RolesAllowed;
     import jakarta.transaction.Transactional;
     import jakarta.ws.rs.Consumes;
     import jakarta.ws.rs.GET;
@@ -17,6 +18,7 @@
     @Path("/api/personnel")
     @Produces(MediaType.APPLICATION_JSON)
     @Consumes(MediaType.APPLICATION_JSON)
+    @RolesAllowed({"ADMIN", "RECEPT"})
     public class PersonnelResource {
 
         // GET: Retrieve all personnel from the PostgreSQL container
